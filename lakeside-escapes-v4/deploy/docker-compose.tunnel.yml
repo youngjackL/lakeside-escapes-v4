@@ -1,0 +1,37 @@
+# Production stack behind a Cloudflare Tunnel. NO ports are published on the host: nothing on the server is reachable
+# from the internet except through your Cloudflare tunnel, so you don't open 80/443 and don't need Caddy.
+#   cp .env.example .env     # fill it in, including TUNNEL_TOKEN
+#   docker compose -f docker-compose.tunnel.yml up -d --build
+#
+# Database: this app uses SQLite, a single file inside the "lakeside_data" volume (with uploads and backups).
+# There is no separate database container to run or to protect.
+services:
+  app:
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { VITE_WHATSAPP_NUMBER: "${WHATSAPP_NUMBER:-254700000000}" } }
+    env_file: .env
+    environment:
+      SITE_URL: https://${DOMAIN}
+      MPESA_CALLBACK_BASE: https://${DOMAIN}
+      CORS_ORIGINS: https://${DOMAIN}
+      TRUST_PROXY: "true"
+      TRUST_CLOUDFLARE: "true"     # safe only because no port is published: only cloudflared can reach this container
+    volumes: [ "lakeside_data:/data" ]
+    restart: unless-stopped
+    expose: [ "4000" ]             # visible to other containers on this compose network only
+    networks: [ internal ]
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      app: { condition: service_healthy }   # the app's HEALTHCHECK must pass before the tunnel starts sending visitors
+    restart: unless-stopped
+    networks: [ internal ]
+
+networks:
+  internal: {}
+
+volumes:
+  lakeside_data: {}
