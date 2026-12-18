@@ -45,3 +45,6 @@ See `docs/CLOUDFLARE_TUNNEL.md` and `deploy/docker-compose.tunnel.yml`.
 - `#/admin` > **Insights**: most searched areas and words, searches that found nothing, search-to-booking funnel, revenue, occupancy, cancellations, abandoned checkouts, arrivals and listings needing attention. Search data is anonymous (no names, phones or IPs) and is deleted after 400 days.
 - The map uses OpenStreetMap (free, fine for a small site). For heavy traffic switch the tile URL in `client/src/components/PropertyMap.tsx` to a paid provider such as MapTiler and add its host to `imgSrc` in `server/src/app.js`.
 - Existing databases upgrade automatically on start (new columns/tables, stay coordinates filled in from their area).
+
+
+tunnel id - 1186a520-5d17-47dc-898f-e945135d2834
