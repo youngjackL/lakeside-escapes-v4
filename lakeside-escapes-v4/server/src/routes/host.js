@@ -116,9 +116,26 @@ export function hostRoutes({ db, cfg, ical }) {
     res.status(201).json({ id, status: 'pending', message: 'Submitted. Your listing goes live after a quick review.' });
   });
 
-  r.post('/uploads', auth, upload.single('image'), (req, res) => {
+  r.post('/uploads', auth, upload.single('image'), async (req, res) => {
     if (!req.file) throw new HttpError(400, 'No image received');
-    res.status(201).json({ url: `/uploads/${req.file.filename}` });
+    const key = req.file.filename;
+    const filePath = path.join(cfg.uploadDir, key);
+    const s3 = new S3Client({
+      region: 'auto',
+      endpoint: `https://${env.CLOUDFLARE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+      accessKeyId: env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+      secretAccessKey: env.CLOUDFLARE_R2_SECRET_ACCESS_KEY
+    });
+    const bucket = env.CLOUDFLARE_R2_BUCKET || 'lakeside-escapes';
+    const command = new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: fs.readFileSync(filePath)
+    });
+    await s3.send(command);
+    fs.unlinkSync(filePath);
+    const r2Url = `https://${env.CLOUDFLARE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${bucket}/${key}`;
+    res.status(201).json({ url: r2Url });
   });
 
   r.get('/bookings', auth, (req, res) => {

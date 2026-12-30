@@ -53,7 +53,13 @@ export function loadConfig(overrides = {}) {
 
     whatsappNumber: env.WHATSAPP_NUMBER || '',
     // Minutes between automatic pulls of other platforms' calendars (0 = off)
-    icalSyncMinutes: Number(env.ICAL_SYNC_MINUTES ?? 30)
+    icalSyncMinutes: Number(env.ICAL_SYNC_MINUTES ?? 30),
+    r2: {
+      accountId: env.CLOUDFLARE_R2_ACCOUNT_ID || '',
+      accessKeyId: env.CLOUDFLARE_R2_ACCESS_KEY_ID || '',
+      secretAccessKey: env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || '',
+      bucket: env.CLOUDFLARE_R2_BUCKET || ''
+    }
   };
 
   Object.assign(cfg, overrides);
