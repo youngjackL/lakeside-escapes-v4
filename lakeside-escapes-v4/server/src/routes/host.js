@@ -127,7 +127,7 @@ export function hostRoutes({ db, cfg, ical }) {
       accessKeyId: env.CLOUDFLARE_R2_ACCESS_KEY_ID,
       secretAccessKey: env.CLOUDFLARE_R2_SECRET_ACCESS_KEY
     });
-    const bucket = env.CLOUDFLARE_R2_BUCKET || 'lakeside-escapes';
+    const bucket = process.env.CLOUDFLARE_R2_BUCKET || 'lakeside-escapes';
     const command = new PutObjectCommand({
       Bucket: bucket,
       Key: key,
