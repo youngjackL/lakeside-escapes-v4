@@ -12,6 +12,7 @@ import { normalizeKePhone } from '../phone.js';
 import { loadProperties } from '../services/serialize.js';
 import { inBounds, zoneLocation } from '../geo.js';
 import { MAX_FEEDS_PER_PROPERTY, validateFeedUrl } from '../ical.js';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 
 export const ZONES = ['Moi South Lake Rd', 'Crescent Island', 'Oloidien', 'Mount Longonot', 'Kihoto/Town'];
 export const CATEGORIES = ['Lakefront', 'Bush & Safari', 'A-Frames', 'Group Villas', 'Glamping'];
