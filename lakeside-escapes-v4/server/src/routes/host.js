@@ -123,9 +123,9 @@ export function hostRoutes({ db, cfg, ical }) {
     const filePath = path.join(cfg.uploadDir, key);
     const s3 = new S3Client({
       region: 'auto',
-      endpoint: `https://${env.CLOUDFLARE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-      accessKeyId: env.CLOUDFLARE_R2_ACCESS_KEY_ID,
-      secretAccessKey: env.CLOUDFLARE_R2_SECRET_ACCESS_KEY
+      endpoint: `https://${process.env.CLOUDFLARE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+      accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+      secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY
     });
     const bucket = process.env.CLOUDFLARE_R2_BUCKET || 'lakeside-escapes';
     const command = new PutObjectCommand({
@@ -135,7 +135,7 @@ export function hostRoutes({ db, cfg, ical }) {
     });
     await s3.send(command);
     fs.unlinkSync(filePath);
-    const r2Url = `https://${env.CLOUDFLARE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${bucket}/${key}`;
+    const r2Url = `https://${process.env.CLOUDFLARE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${bucket}/${key}`;
     res.status(201).json({ url: r2Url });
   });
 
