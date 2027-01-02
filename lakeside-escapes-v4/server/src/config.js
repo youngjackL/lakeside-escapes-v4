@@ -58,7 +58,8 @@ export function loadConfig(overrides = {}) {
       accountId: env.CLOUDFLARE_R2_ACCOUNT_ID || '',
       accessKeyId: env.CLOUDFLARE_R2_ACCESS_KEY_ID || '',
       secretAccessKey: env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || '',
-      bucket: env.CLOUDFLARE_R2_BUCKET || ''
+      bucket: env.CLOUDFLARE_R2_BUCKET || '',
+      publicBaseUrl: env.R2_PUBLIC_BASE_URL || env.CLOUDFLARE_R2_PUBLIC_BASE_URL || ''
     }
   };
 

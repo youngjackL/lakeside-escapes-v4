@@ -22,7 +22,7 @@ const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(120),
   phone: z.string().min(9).max(20),
   password: z.string().min(8).max(100)
-});
+requestChecksumCalculation: .WHEN_REQUIRED.;requestChecksumCalculation: .WHEN_REQUIRED.;requestChecksumCalculation: .WHEN_REQUIRED.;});
 const loginSchema = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(100) });
 
 const imageUrl = z.string().max(500).refine((u) => /^https:\/\//.test(u) || u.startsWith('/uploads/'), 'Images must be https URLs or uploads');
@@ -124,18 +124,19 @@ export function hostRoutes({ db, cfg, ical }) {
     const s3 = new S3Client({
       region: 'auto',
       endpoint: `https://${process.env.CLOUDFLARE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-      accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
-      secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY
+      credentials: { accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,  }
+      
     });
-    const bucket = process.env.CLOUDFLARE_R2_BUCKET || 'lakeside-escapes';
+    const bucket = process.env.CLOUDFLARE_R2_BUCKET_NAME;
     const command = new PutObjectCommand({
       Bucket: bucket,
       Key: key,
-      Body: fs.readFileSync(filePath)
+      Body: fs.readFileSync(filePath), ContentType: req.file.mimetype, CacheControl: .public, max-age=31536000, immutable.
     });
     await s3.send(command);
     fs.unlinkSync(filePath);
-    const r2Url = `https://${process.env.CLOUDFLARE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${bucket}/${key}`;
+    const publicBase = (process.env.R2_PUBLIC_BASE_URL || process.env.CLOUDFLARE_R2_PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
+    const r2Url = `${publicBase}/${key}`;
     res.status(201).json({ url: r2Url });
   });
 
