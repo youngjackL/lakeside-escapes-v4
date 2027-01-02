@@ -22,7 +22,7 @@ const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(120),
   phone: z.string().min(9).max(20),
   password: z.string().min(8).max(100)
-requestChecksumCalculation: .WHEN_REQUIRED.;requestChecksumCalculation: .WHEN_REQUIRED.;requestChecksumCalculation: .WHEN_REQUIRED.;});
+});
 const loginSchema = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(100) });
 
 const imageUrl = z.string().max(500).refine((u) => /^https:\/\//.test(u) || u.startsWith('/uploads/'), 'Images must be https URLs or uploads');
@@ -117,27 +117,51 @@ export function hostRoutes({ db, cfg, ical }) {
     res.status(201).json({ id, status: 'pending', message: 'Submitted. Your listing goes live after a quick review.' });
   });
 
+  // ---- Cloudflare R2 photo storage ----
+  let r2Client = null;
+  const getR2 = () => {
+    const accountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID;
+    const accessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID;
+    const secretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY;
+    const bucket = process.env.CLOUDFLARE_R2_BUCKET_NAME;
+    const publicBase = (process.env.R2_PUBLIC_BASE_URL || process.env.CLOUDFLARE_R2_PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
+    const missing = [
+      !accountId && 'CLOUDFLARE_R2_ACCOUNT_ID',
+      !accessKeyId && 'CLOUDFLARE_R2_ACCESS_KEY_ID',
+      !secretAccessKey && 'CLOUDFLARE_R2_SECRET_ACCESS_KEY',
+      !bucket && 'CLOUDFLARE_R2_BUCKET_NAME',
+      !publicBase && 'R2_PUBLIC_BASE_URL (or CLOUDFLARE_R2_PUBLIC_BASE_URL)'
+    ].filter(Boolean);
+    if (missing.length) throw new Error(`R2 is not configured. Missing: ${missing.join(', ')}`);
+    if (!r2Client) {
+      r2Client = new S3Client({
+        region: 'auto',
+        endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+        credentials: { accessKeyId, secretAccessKey },
+        requestChecksumCalculation: 'WHEN_REQUIRED',
+        responseChecksumValidation: 'WHEN_REQUIRED'
+      });
+    }
+    return { client: r2Client, bucket, publicBase };
+  };
+
   r.post('/uploads', auth, upload.single('image'), async (req, res) => {
     if (!req.file) throw new HttpError(400, 'No image received');
     const key = req.file.filename;
     const filePath = path.join(cfg.uploadDir, key);
-    const s3 = new S3Client({
-      region: 'auto',
-      endpoint: `https://${process.env.CLOUDFLARE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-      credentials: { accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,  }
-      
-    });
-    const bucket = process.env.CLOUDFLARE_R2_BUCKET_NAME;
-    const command = new PutObjectCommand({
-      Bucket: bucket,
-      Key: key,
-      Body: fs.readFileSync(filePath), ContentType: req.file.mimetype, CacheControl: .public, max-age=31536000, immutable.
-    });
-    await s3.send(command);
-    fs.unlinkSync(filePath);
-    const publicBase = (process.env.R2_PUBLIC_BASE_URL || process.env.CLOUDFLARE_R2_PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
-    const r2Url = `${publicBase}/${key}`;
-    res.status(201).json({ url: r2Url });
+    try {
+      const { client, bucket, publicBase } = getR2();
+      await client.send(new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: fs.readFileSync(filePath),
+        ContentType: req.file.mimetype,
+        CacheControl: 'public, max-age=31536000, immutable'
+      }));
+      res.status(201).json({ url: `${publicBase}/${key}` });
+    } finally {
+      fs.rm(filePath, { force: true }, () => {});
+    }
   });
 
   r.get('/bookings', auth, (req, res) => {
